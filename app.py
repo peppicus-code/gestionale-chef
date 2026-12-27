@@ -1,3 +1,4 @@
+import os
 import urllib.parse
 from datetime import datetime
 import streamlit as st
@@ -5,11 +6,18 @@ from supabase import create_client, Client
 
 # --- CONFIGURAZIONE PAGINA (Ottimizzata per Smartphone) ---
 st.set_page_config(
-    page_title="Ordini Chef",
-    page_icon="👨‍🍳",
+    page_title="Chef Niki | Ordini Cucina",
+    page_icon="🎸",
     layout="centered",
     initial_sidebar_state="collapsed"
 )
+
+# --- FUNZIONE BANNER INTESTAZIONE ---
+def mostra_intestazione():
+    if os.path.exists("header_niki.png"):
+        st.image("header_niki.png", use_container_width=True)
+    else:
+        st.title("👨‍🍳 Chef Niki — DEESA")
 
 # --- CONNESSIONE A SUPABASE ---
 @st.cache_resource
@@ -32,8 +40,8 @@ def check_password():
     if st.session_state.authenticated:
         return True
 
-    st.title("👨‍🍳 Gestionale Ordini Chef")
-    st.subheader("Accesso Riservato")
+    mostra_intestazione()
+    st.subheader("Accesso Riservato — Ordini Cucina")
 
     with st.form("login_form"):
         password = st.text_input("Inserisci la password", type="password")
@@ -62,9 +70,11 @@ lista_fornitori = res_fornitori.data
 mappa_fornitori_id = {f["id"]: f for f in lista_fornitori}
 
 # --- INTERFACCIA PRINCIPALE ---
-col_titolo, col_logout = st.columns([4, 1])
-with col_titolo:
-    st.title("👨‍🍳 Ordini Cucina")
+mostra_intestazione()
+
+col_sub, col_logout = st.columns([4, 1])
+with col_sub:
+    st.caption("Gestionale Ordini Fornitori • Chef Niki")
 with col_logout:
     if st.button("Esci", use_container_width=True):
         st.session_state.authenticated = False
@@ -101,7 +111,6 @@ with tab_ordine:
         forn_obj = next(f for f in lista_fornitori if f["nome"] == forn_selezionato_nome)
         forn_id = forn_obj["id"]
 
-        # Aggiorna automaticamente l'orario di consegna quando cambia il fornitore selezionato
         if st.session_state.get("ultimo_forn_orario") != forn_id:
             st.session_state["ultimo_forn_orario"] = forn_id
             st.session_state["ordine_orario_consegna"] = forn_obj.get("orario_consegna") or ""
@@ -437,7 +446,6 @@ with tab_fornitori:
                         supabase.table("fornitori").delete().eq("id", f["id"]).execute()
                         st.rerun()
 
-                # Form di modifica inline se cliccato ✏️
                 if st.session_state.get("edit_forn_id") == f["id"]:
                     with st.form(f"form_edit_forn_{f['id']}"):
                         st.markdown("**Modifica Fornitore**")
