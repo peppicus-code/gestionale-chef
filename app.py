@@ -256,7 +256,7 @@ with tab_ordine:
                 with st.expander("Anteprima messaggio WhatsApp"):
                     st.text(st.session_state["ultimo_testo_wa"])
 # ==========================================
-# TAB 2: STORICO ORDINI + DUPLICA
+# TAB 2: STORICO ORDINI + DUPLICA + ELIMINA
 # ==========================================
 with tab_storico:
     st.header("Storico Ordini")
@@ -280,13 +280,20 @@ with tab_storico:
             data_str = o["data_ordine"][:16].replace("T", " ")
 
             with st.container(border=True):
-                st.markdown(f"**{nome_forn}** — 🕒 `{data_str}`")
+                c_head, c_del = st.columns([5, 1])
+                with c_head:
+                    st.markdown(f"**{nome_forn}** — 🕒 `{data_str}`")
+                with c_del:
+                    if st.button("🗑️", key=f"del_ord_{o['id']}", help="Elimina ordine dallo storico", use_container_width=True):
+                        supabase.table("ordini").delete().eq("id", o["id"]).execute()
+                        st.rerun()
+
                 if o.get("testo_whatsapp"):
                     st.text(o["testo_whatsapp"])
 
                 c_dup, c_wa = st.columns(2)
                 with c_dup:
-                    if forn_info and st.button("🔄 Duplica in Nuovo Ordine", key=f"dup_hist_{o['id']}", use_container_width=True):
+                    if forn_info and st.button("🔄 Duplica", key=f"dup_hist_{o['id']}", use_container_width=True):
                         righe = supabase.table("dettaglio_ordini").select("*").eq("ordine_id", o["id"]).execute().data
                         for r in righe:
                             st.session_state[f"qty_{r['prodotto_id']}"] = float(r["quantita"])
@@ -299,7 +306,7 @@ with tab_storico:
                 with c_wa:
                     if tel_forn and o.get("testo_whatsapp"):
                         link_riapri = crea_link_whatsapp(tel_forn, o["testo_whatsapp"])
-                        st.link_button("📲 Riapri WhatsApp", url=link_riapri, use_container_width=True)
+                        st.link_button("📲 WhatsApp", url=link_riapri, use_container_width=True)
 
 # ==========================================
 # TAB 3: CATALOGO PRODOTTI
